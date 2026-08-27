@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Trang Admin</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 720px; margin: 60px auto; color: #222; }
+        .card { border: 2px solid #d9534f; border-radius: 8px; padding: 24px; }
+        a.btn { display: inline-block; padding: 8px 16px; border-radius: 6px; text-decoration: none; color: #fff; background: #2f6fed; margin-top: 16px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>🔒 Trang Admin (chỉ ROLE_ADMIN mới vào được)</h2>
+    <p>Xin chào admin <b th:text="${principal.fullName}">?</b>.
+       Nếu bạn thấy trang này, tức là Spring Security đã chặn thành công những user
+       không có role <code>admin</code> ở bước <code>authorizeHttpRequests</code>
+       trong <code>SecurityConfig</code>.</p>
+    <a class="btn" href="/profile">&larr; Quay lại</a>
+</div>
+</body>
+</html>

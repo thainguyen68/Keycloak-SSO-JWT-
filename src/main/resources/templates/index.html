@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Keycloak SSO/JWT Demo</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 720px; margin: 60px auto; color: #222; }
+        .card { border: 1px solid #ddd; border-radius: 8px; padding: 24px; }
+        a.btn, button.btn { display: inline-block; padding: 10px 18px; border-radius: 6px; text-decoration: none; color: #fff; background: #2f6fed; margin-right: 8px; border: none; font-size: 14px; cursor: pointer; font-family: inherit; }
+        a.btn.logout, button.btn.logout { background: #d9534f; }
+        code { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>Keycloak SSO / JWT Demo</h2>
+
+    <div th:if="${principal == null}">
+        <p>Bạn chưa đăng nhập. Chọn 1 trong 2 luồng dưới đây để test (2 luồng độc lập, dùng cùng
+            tài khoản Keycloak — <code>demo-user</code>/<code>demo-admin</code>, mật khẩu
+            <code>demo123</code>):</p>
+
+        <p style="margin: 16px 0 4px;"><b>① Luồng 2.1 — Web SSO (Authorization Code, có session)</b></p>
+        <a class="btn" href="/oauth2/authorization/keycloak">Đăng nhập bằng Keycloak</a>
+        <p style="font-size: 13px; color: #666; margin-top: 6px;">
+            Redirect sang trang login của Keycloak, xác thực xong quay lại app kèm session
+            (<code>JSESSIONID</code>) — giống người dùng thao tác trực tiếp trên web.
+        </p>
+
+        <p style="margin: 20px 0 4px;"><b>② Luồng 2.2 — API Bearer JWT (Direct Access Grant, không session)</b></p>
+        <a class="btn secondary" style="background:#6c757d;" href="/api-demo">Test đăng nhập API (nhập user/pass tại đây)</a>
+        <p style="font-size: 13px; color: #666; margin-top: 6px;">
+            KHÔNG redirect — nhập username/password ngay trên 1 trang của app, app lấy
+            <code>access_token</code> (JWT) rồi tự gọi <code>/api/whoami</code>,
+            <code>/api/admin-only</code> để demo — giống cách app khác/service gọi API bằng
+            Bearer JWT (stateless).
+        </p>
+
+        <p style="margin-top: 14px; font-size: 13px; color: #666;">
+            ℹ️ Nút "Đăng xuất" (sau khi đăng nhập luồng ①) thực hiện <b>Single Logout</b> (xoá cả
+            session app và SSO session ở Keycloak — xem README mục 2.4), nên bấm đăng nhập lại ở
+            đây luôn phải gõ lại username/password, không tự động vào lại.
+        </p>
+    </div>
+
+    <div th:if="${principal != null}">
+        <p>Xin chào, <b th:text="${principal.fullName}">?</b>
+            (<code th:text="${principal.preferredUsername}">?</code>)</p>
+        <p>
+            <a class="btn" href="/profile">Xem thông tin & role</a>
+            <!-- /logout của Spring Security yêu cầu POST kèm CSRF token khi CSRF đang bật
+                 (chỉ apiFilterChain mới csrf.disable()) -- dùng <a href> (GET) sẽ KHÔNG logout được. -->
+            <form th:action="@{/logout}" method="post" style="display: inline;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                <button type="submit" class="btn logout">Đăng xuất</button>
+            </form>
+        </p>
+    </div>
+
+    <hr>
+    <p style="color:#666; font-size: 14px;">
+        Ngoài luồng web ở trên, project còn có REST API <code>/api/whoami</code> và
+        <code>/api/admin-only</code> xác thực bằng Bearer JWT — có thể test trực tiếp trên UI tại
+        <a href="/api-demo">/api-demo</a>, hoặc bằng curl/Postman (xem README).
+    </p>
+</div>
+</body>
+</html>

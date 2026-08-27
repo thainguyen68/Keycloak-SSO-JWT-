@@ -1,0 +1,43 @@
+version: "3.8"
+
+# Demo hạ tầng cho Keycloak-SSO-JWTS-demo:
+#  - keycloak: Identity Provider (IdP) — cấp/ ký JWT (RS256), tương tự Viettel IAM/Keycloak trong scms-service.
+#  - oracle-free: Database local (Oracle) — dùng chung image với D:\Demo\flyway để tái sử dụng nếu đã tải.
+#
+# Chạy: docker compose up -d
+# Keycloak admin console: http://localhost:8180  (admin / admin)
+# Realm "demo-realm" + client "demo-client" + user demo được import sẵn từ ./keycloak/realm-export.json
+
+services:
+  oracle-free:
+    image: gvenzl/oracle-free:latest
+    container_name: oracle-free-sso-demo
+    ports:
+      - "1522:1521"
+    environment:
+      ORACLE_PASSWORD: system
+      APP_USER: sso_demo
+      APP_USER_PASSWORD: sso_demo
+    volumes:
+      - oracle-free-sso-demo-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo 'select 1 from dual;' | sqlplus -s sso_demo/sso_demo@//localhost:1521/FREEPDB1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: keycloak-sso-demo
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_PORT: 8080
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+
+volumes:
+  oracle-free-sso-demo-data:

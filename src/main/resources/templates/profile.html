@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Thông tin người dùng</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 720px; margin: 60px auto; color: #222; }
+        .card { border: 1px solid #ddd; border-radius: 8px; padding: 24px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        td, th { border-bottom: 1px solid #eee; padding: 8px; text-align: left; }
+        .role { display: inline-block; background: #eef; padding: 2px 8px; border-radius: 10px; margin-right: 4px; font-size: 13px; }
+        a.btn { display: inline-block; padding: 8px 16px; border-radius: 6px; text-decoration: none; color: #fff; background: #2f6fed; margin-top: 16px; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>Thông tin người dùng (từ JWT + JIT-provision)</h2>
+
+    <h3>Claims từ Keycloak (ID Token)</h3>
+    <table>
+        <tr><th>sub</th><td th:text="${principal.subject}">?</td></tr>
+        <tr><th>preferred_username</th><td th:text="${principal.preferredUsername}">?</td></tr>
+        <tr><th>email</th><td th:text="${principal.email}">?</td></tr>
+        <tr><th>name</th><td th:text="${principal.fullName}">?</td></tr>
+    </table>
+
+    <h3>Roles (đã map sang Spring Authority)</h3>
+    <p>
+        <span class="role" th:each="r : ${roles}" th:text="${r}">ROLE_X</span>
+    </p>
+
+    <h3>Bản ghi local (APP_USER) sau JIT provisioning</h3>
+    <table th:if="${appUser != null}">
+        <tr><th>id</th><td th:text="${appUser.id}">?</td></tr>
+        <tr><th>ssoSubject</th><td th:text="${appUser.ssoSubject}">?</td></tr>
+        <tr><th>username</th><td th:text="${appUser.username}">?</td></tr>
+        <tr><th>email</th><td th:text="${appUser.email}">?</td></tr>
+        <tr><th>isAdmin</th><td th:text="${appUser.admin}">?</td></tr>
+        <tr><th>firstLoginAt</th><td th:text="${appUser.firstLoginAt}">?</td></tr>
+        <tr><th>lastLoginAt</th><td th:text="${appUser.lastLoginAt}">?</td></tr>
+    </table>
+    <p th:if="${appUser == null}">Chưa tìm thấy bản ghi (kiểm tra lại DB/migration).</p>
+
+    <p th:if="${isAdmin}">
+        Bạn có quyền ADMIN → <a href="/admin/dashboard">Vào trang Admin</a>
+    </p>
+
+    <a class="btn" href="/">&larr; Quay lại</a>
+</div>
+</body>
+</html>

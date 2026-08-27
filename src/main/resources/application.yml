@@ -1,0 +1,64 @@
+spring:
+  application:
+    name: Keycloak-SSO-JWTS-demo
+
+  # --- Database local (Oracle) --- dùng container oracle-free-sso-demo (docker-compose.yml)
+  datasource:
+    url: ${DB_URL:jdbc:oracle:thin:@localhost:1522/FREEPDB1}
+    username: ${DB_USERNAME:sso_demo}
+    password: ${DB_PASSWORD:sso_demo}
+
+  jpa:
+    hibernate:
+      # Flyway sở hữu schema — Hibernate chỉ đối chiếu (validate), không tự sinh/sửa DDL.
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
+
+  thymeleaf:
+    check-template-location: true
+
+  # --- OAuth2 Client: luồng Authorization Code cho trang web (oauth2Login) ---
+  # Tương đương AuthController#ssoLogin/ssoCallback trong scms-service, nhưng ở đây dùng
+  # thẳng cơ chế oauth2Login() có sẵn của Spring Security thay vì tự proxy API IAM.
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: ${KEYCLOAK_CLIENT_ID:demo-client}
+            client-secret: ${KEYCLOAK_CLIENT_SECRET:demo-client-secret}
+            authorization-grant-type: authorization_code
+            scope: openid, profile, email
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+        provider:
+          keycloak:
+            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/demo-realm}
+      # --- OAuth2 Resource Server: xác thực Bearer JWT (RS256) cho REST API ---
+      # Tương đương HybridJwtDecoder/JwtDecoderConfig trong scms-service (ở đây không cần
+      # "hybrid" vì demo không có JWT nội bộ HS256 song song — chỉ có JWT Keycloak).
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/demo-realm}
+
+server:
+  port: ${SERVER_PORT:8081}
+
+app:
+  # Dùng cho OidcClientInitiatedLogoutSuccessHandler (SecurityConfig) — sau khi Single Logout
+  # (xoá cả session app + SSO session Keycloak) xong, Keycloak redirect về URL này.
+  post-logout-redirect-uri: "{baseUrl}/"
+
+logging:
+  level:
+    root: INFO
+    org.springframework.security: DEBUG
+    com.example.keycloakssojwtsdemo: DEBUG
