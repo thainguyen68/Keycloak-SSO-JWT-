@@ -4,6 +4,46 @@ Project demo minh hoạ luồng **SSO + JWT với Keycloak** trong Spring Boot, 
 (rút gọn) theo đúng kiến trúc SSO đang dùng trong `scms-service` (xem `LUONG-SSO.md` ở project
 gốc). Database dùng Oracle chạy local qua Docker.
 
+## 0. Keycloak là gì? Tác dụng chính
+
+**Keycloak** là 1 phần mềm **Identity Provider (IdP)** — tác dụng chính: **quản lý việc xác thực
+(authentication) và cấp token tập trung**, để app (Spring Boot demo này) không cần tự viết logic
+đăng nhập/lưu password. Cụ thể Keycloak làm 3 việc:
+
+1. **Lưu & xác thực username/password** — Keycloak là nơi **duy nhất** biết password thật của user
+   (`demo-user`/`demo123`,...). App **không bao giờ** thấy hay lưu password — chỉ redirect user
+   sang Keycloak để nhập (luồng 2.1), hoặc gửi hộ password lên Keycloak để đổi lấy token (luồng
+   2.2), rồi nhận lại kết quả.
+2. **Cấp JWT (token) đã ký** — sau khi xác thực đúng, Keycloak phát ra `access_token`/`id_token`
+   (JWT ký RS256) chứa thông tin user (username, email, roles...). App chỉ cần verify chữ ký (bằng
+   public key lấy từ Keycloak, có cache) để biết token đáng tin, **không cần hỏi lại** Keycloak mỗi
+   request (xem mục 2.2, bước 4-6).
+3. **SSO — Single Sign-On** — nếu có **nhiều app** cùng trỏ về 1 Keycloak, user chỉ cần đăng nhập
+   **1 lần**, sang app khác sẽ **tự động vào luôn** — vì Keycloak nhớ phiên đăng nhập (SSO session)
+   dùng chung cho mọi app tin tưởng nó (xem mục 2.4).
+
+Nói ngắn: **Keycloak thay thế phần "đăng nhập" của mọi app** — app chỉ cần tin vào JWT do Keycloak
+ký, không cần tự làm màn hình login, tự lưu password, tự hash, tự "quên mật khẩu"... Đây đúng là
+vai trò IAM/SSO mà `scms-service` (project gốc) cũng đang dùng (Viettel IAM/Keycloak thật), demo
+này chỉ dựng 1 Keycloak riêng để thấy rõ luồng chạy.
+
+### `keycloak/realm-export.json` dùng để làm gì?
+
+File này chứa **cấu hình sẵn** (realm, role, user, client) để Keycloak **tự tạo** khi container
+khởi động lần đầu (nhờ cờ `command: ["start-dev", "--import-realm"]` trong `docker-compose.yml`),
+thay vì phải tự tay vào Admin Console (`http://localhost:8180`, `admin`/`admin`) làm từng bước:
+
+1. Tạo realm `demo-realm` (Admin Console: đổi realm ở góc trên-trái → "Create realm").
+2. Tạo 2 role `user`, `admin` ("Realm roles" → "Create role").
+3. Tạo 2 user `demo-user`/`demo-admin`, set password `demo123` (tắt "Temporary"), gán role tương
+   ứng ("Users" → "Create user" → tab "Credentials"/"Role mapping").
+4. Tạo client `demo-client`, set secret `demo-client-secret`, khai `Valid redirect URIs`
+   (`http://localhost:8081/login/oauth2/code/keycloak`), `Web origins`, bật "Standard flow" +
+   "Direct access grants" ("Clients" → "Create client").
+
+→ `realm-export.json` giúp **setup lại từ đầu chỉ trong vài giây, tự động, lặp lại được** (ví dụ
+sau `docker compose down` rồi `up` lại) — không phụ thuộc vào việc nhớ đúng chục bước tay ở trên.
+
 ## 1. Kiến trúc demo
 
 Có **2 SecurityFilterChain** tách biệt trong `SecurityConfig`:
